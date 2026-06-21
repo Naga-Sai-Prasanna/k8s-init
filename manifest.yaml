@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: roboshop
+  # these labels are replicaset labels
+  labels:
+    project: roboshop
+    tier: db
+    component: mysql
+
+spec:
+  selector: 
+    # using these labels replica set selects the pod    
+    matchLabels:
+     project: roboshop
+     tier: db
+     component: mysql
+
+    # this is pod definition, pod is subset of replica
+  template:
+    metadata: 
+      labels:
+        project: roboshop
+        tier: db
+        component: mysql
+    spec:
+     initContainers:
+     - name: secret-reader
+       image: amazon/aws-cli
+       command:
+       - sh
+       - c
+       - aws secret	manager get-secret-value --secret-id robosshop/dev/mysql_root_password 
+          --query SecretString --output text | jq -r .MYSQL_ROOT_PASSWORD > /secrets/mysql-secret-reader.txt
+          echo "secret placed successfully"
+          cat /secrets/mysql-secret-reader.txt # just for verification, should not do actually.
+       volumeMounts:
+       - name: mysql-secret
+         mountPath: /secrets
+     containers:
+     - name: mysql
+       image: prasanna/mysql:1.4.
+       volumeMounts:
+       - name: mysql-secret
+         mountPath: /secrets
+     volumes:
+     - name: mysql-secret
+       emptyDir: {}
+
+
+
+
+
